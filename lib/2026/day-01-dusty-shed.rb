@@ -1,8 +1,12 @@
-class Shed
+class DustyShed
   attr :ids, :tally
 
-  def initialize(text)
-    @ids = text.lines.map(&:to_i)
+  def self.parse(text)
+    self.new(text.lines.map(&:to_i))
+  end
+
+  def initialize(ids)
+    @ids = ids
     @tally = ids.tally.sort_by { |id, count| count }
   end
 
@@ -17,7 +21,7 @@ end
 
 if defined? DATA
   input = DATA.read
-  shed = Shed.new(input)
+  shed = DustyShed.new(input)
   puts shed.product_of_top_three
   puts shed.product_of_bottom_three
 end
