@@ -1,12 +1,17 @@
 class Shed
-  attr :ids
+  attr :ids, :tally
 
   def initialize(text)
-    @ids = text.lines.map(:to_i)
+    @ids = text.lines.map(&:to_i)
+    @tally = ids.tally.sort_by { |id, count| count }
   end
 
   def product_of_top_three
-    ids.sort.first(3).product
+    tally.last(3).map { |id, count| id }.reduce(&:*)
+  end
+
+  def product_of_bottom_three
+    tally.first(3).map { |id, count| id }.reduce(&:*)
   end
 end
 
@@ -14,6 +19,7 @@ if defined? DATA
   input = DATA.read
   shed = Shed.new(input)
   puts shed.product_of_top_three
+  puts shed.product_of_bottom_three
 end
 
 __END__
@@ -2029,4 +2035,3 @@ __END__
 457
 505
 831
-
