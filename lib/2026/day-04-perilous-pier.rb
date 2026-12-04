@@ -14,13 +14,13 @@ class PerilousPier
 
   def make_num_instructions_for_barcode(num, barcode)
     instrs = "?" * num
-    (0...barcode.length).each do |i|
+    barcode.each_char.with_index do |color, i|
       instr = i % num
-      if barcode[i] == "?"
+      if color == "?"
         next
       elsif instrs[instr] == "?"
-        instrs[instr] = barcode[i]
-      elsif instrs[instr] != barcode[i]
+        instrs[instr] = color
+      elsif instrs[instr] != color
         return false
       end
     end
