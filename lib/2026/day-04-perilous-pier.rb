@@ -47,7 +47,7 @@ if defined? DATA
   input = DATA.read
   obj = PerilousPier.parse(input)
   puts obj.num_required_instructions
-  # puts obj.num_required_instructions_without_newlines
+  puts obj.num_required_instructions_without_newlines
 end
 
 __END__
