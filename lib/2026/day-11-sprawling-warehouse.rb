@@ -123,17 +123,16 @@ class SprawlingWarehouse
 
   def initialize(instructions)
     @instructions = instructions
+    @locations_which_produce = {}
   end
 
   attr :instructions, :acc, :accs
 
   def execute!(instruction)
-    puts instruction
     @acc = instruction.execute(acc)
   end
 
   def unexecute!(instruction)
-    puts instruction
     @accs = accs.flat_map { instruction.unexecute(_1) }.sort.uniq
   end
 
@@ -143,7 +142,25 @@ class SprawlingWarehouse
     acc
   end
 
+  def locations_which_produce(item_number, pc = instructions.length - 1)
+    @locations_which_produce[[item_number, pc]] ||=
+      unmemoized_locations_which_produce(item_number, pc)
+  end
+
+  def unmemoized_locations_which_produce(item_number, pc)
+    instruction = instructions[pc]
+    # puts instruction
+    accs = instruction.unexecute(item_number)
+    if pc == 0
+      accs
+    else
+      accs.flat_map { locations_which_produce(_1, pc - 1) }.sort.uniq
+    end
+  end
+
   def num_locations_which_produce(item_number)
+    return locations_which_produce(item_number).length
+
     @accs = [item_number]
     instructions.reverse.each { unexecute!(_1) }
     accs.length
