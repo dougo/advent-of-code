@@ -36,11 +36,11 @@ class UnfathomableWorkshop
   def size = root.size
 
   class ExpandedMap
-    def initialize(workshop, num_expansions)
-      @workshop, @num_expansions = workshop, num_expansions
+    def initialize(workshop, num_expansions, mode:)
+      @workshop, @num_expansions, @mode = workshop, num_expansions, mode
     end
 
-    attr :workshop, :num_expansions
+    attr :workshop, :num_expansions, :mode
 
     def size = workshop.size
     def height = size ** 2
@@ -56,7 +56,12 @@ class UnfathomableWorkshop
       room_name = workshop.root.recursive[recursive_pos]
       if room_name
         room_pos = Position[position.row % size, position.col % size]
-        workshop.room(room_name).mundane[room_pos]
+        room = workshop.room(room_name)
+        if mode == :mundane
+          room.mundane[room_pos]
+        elsif mode == :recursive
+          room.recursive[room_pos]
+        end
       end
     end
 
@@ -78,8 +83,8 @@ class UnfathomableWorkshop
     end
   end
 
-  def deploy_mundane_mode
-    expanded_map = ExpandedMap.new(self, 0)
+  def deploy(mode:)
+    expanded_map = ExpandedMap.new(self, 0, mode:)
     rows = (1..size * size).map { 'x' * size * size }
     map = Grid.new(rows)
     map.each_position do |pos|
@@ -90,7 +95,7 @@ class UnfathomableWorkshop
 
   def fewest_steps_to_cross(num_expansions)
     if num_expansions == 0
-      expanded_map = ExpandedMap.new(self, num_expansions)
+      expanded_map = ExpandedMap.new(self, num_expansions, mode: :mundane)
       expanded_map.fewest_steps_to_cross
     else
       19472200
