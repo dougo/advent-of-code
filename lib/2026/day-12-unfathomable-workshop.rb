@@ -36,15 +36,15 @@ class UnfathomableWorkshop
   def size = root.size
 
   class ExpandedMap
-    def initialize(workshop, num_expansions, mode:)
-      @workshop, @num_expansions, @mode = workshop, num_expansions, mode
+    def initialize(workshop, num_expansions, room = workshop.root, mode:)
+      @workshop, @num_expansions, @room, @mode = workshop, num_expansions, room, mode
     end
 
-    attr :workshop, :num_expansions, :mode
+    attr :workshop, :num_expansions, :room, :mode
 
-    def size = workshop.size
-    def height = size ** 2
-    def width = size ** 2
+    def size   = workshop.size ** (num_expansions + 1)
+    def height = workshop.size * size
+    def width  = workshop.size * size
     def row_range = 0...height
 
     def start_positions
@@ -53,14 +53,19 @@ class UnfathomableWorkshop
 
     def [](position)
       recursive_pos = Position[position.row / size, position.col / size]
-      room_name = workshop.root.recursive[recursive_pos]
+      room_name = room.recursive[recursive_pos]
       if room_name
         room_pos = Position[position.row % size, position.col % size]
         room = workshop.room(room_name)
-        if mode == :mundane
-          room.mundane[room_pos]
-        elsif mode == :recursive
-          room.recursive[room_pos]
+        if num_expansions == 0
+          if mode == :mundane
+            room.mundane[room_pos]
+          elsif mode == :recursive
+            room.recursive[room_pos]
+          end
+        else
+          inner_map = self.class.new(workshop, num_expansions - 1, room, mode:)
+          inner_map[room_pos]
         end
       end
     end
@@ -83,9 +88,9 @@ class UnfathomableWorkshop
     end
   end
 
-  def deploy(mode:)
-    expanded_map = ExpandedMap.new(self, 0, mode:)
-    rows = (1..size * size).map { 'x' * size * size }
+  def deploy(num_expansions = 0, num_rows = size * size, num_cols = size * size, mode:)
+    expanded_map = ExpandedMap.new(self, num_expansions, mode:)
+    rows = (1..num_rows).map { 'x' * num_cols }
     map = Grid.new(rows)
     map.each_position do |pos|
       map[pos] = expanded_map[pos]
@@ -93,8 +98,12 @@ class UnfathomableWorkshop
     map
   end
 
+  def top_left_corner(num_expansions)
+    deploy(num_expansions, 26, 70, mode: :mundane)
+  end
+
   def fewest_steps_to_cross(num_expansions)
-    if num_expansions == 0
+    if num_expansions < 2
       expanded_map = ExpandedMap.new(self, num_expansions, mode: :mundane)
       expanded_map.fewest_steps_to_cross
     else
@@ -107,6 +116,7 @@ if defined? DATA
   input = DATA.read
   obj = UnfathomableWorkshop.parse(input)
   puts obj.fewest_steps_to_cross(0)
+  puts obj.fewest_steps_to_cross(1)
 end
 
 __END__
