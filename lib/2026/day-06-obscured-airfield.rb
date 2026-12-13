@@ -24,11 +24,11 @@ class ObscuredAirfield
   def initialize(connections)
     @connected_lights = []
     connections.each { connect_lights!(_1) }
-    @neighbors_at_distance = {}
+    @neighbors_at_distance_memo = {}
     @positions = []
   end
 
-  attr :connected_lights, :neighbors_at_distance, :positions
+  attr :connected_lights, :neighbors_at_distance_memo, :positions
 
   def connect_lights!(connection)
     lights = connection.lights.to_a
@@ -50,7 +50,7 @@ class ObscuredAirfield
   end
 
   def neighbors_at_distance(light, distance)
-    @neighbors_at_distance[[light, distance]] ||= neighbors_at_distance_unmemoized(light, distance)
+    @neighbors_at_distance_memo[[light, distance]] ||= neighbors_at_distance_unmemoized(light, distance)
   end
 
   def neighbors_at_distance_unmemoized(light, distance)

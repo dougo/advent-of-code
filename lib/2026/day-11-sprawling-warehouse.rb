@@ -161,9 +161,9 @@ class SprawlingWarehouse
   def num_locations_which_produce(item_number)
     return locations_which_produce(item_number).length
 
-    @accs = [item_number]
-    instructions.reverse.each { unexecute!(_1) }
-    accs.length
+    # @accs = [item_number]
+    # instructions.reverse.each { unexecute!(_1) }
+    # accs.length
   end
 end
 
