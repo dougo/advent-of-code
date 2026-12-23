@@ -22,16 +22,60 @@ class IcyExpanse
       grid.each_position.filter { grid[_1] == '@' }
     end
 
-    def min_instructions_from(positions, steps = 0, history = Set[])
-      return steps if positions.any? { grid[_1] == 'S' }
-      positions = positions.filter { grid[_1].in? '.@' }
-      history += positions
-      new_positions = positions.flat_map(&:neighbors).to_set - history
-      min_instructions_from(new_positions, steps + 1, history)
+    State = Data.define(:grid, :position) do
+      def done?
+        grid[position] == 'S'
+      end
+
+      def valid?
+        grid[position].in? '.@S'
+      end
+
+      def successors
+        position.neighbors.map { self.class[grid, _1] }.filter(&:valid?)
+      end
+
+      def to_s = "#{(64 + position.row).chr}#{position.col}"
     end
 
-    def min_instructions
-      robot_positions.sum { min_instructions_from([_1]) }
+    BroadcastState = Data.define(:grid, :positions) do
+      def states = positions.map { State[grid, _1] }
+
+      def done? = states.all?(&:done?)
+      def valid? = states.all?(&:valid?) # TODO: is this always true?
+
+      def successors
+        DIRECTIONS_CLOCKWISE.map do |dir|
+          # TODO: use successors?
+          next_positions = positions.map do |pos|
+            next_pos = pos.move(dir)
+            State[grid, next_pos].valid? ? next_pos : pos
+          end
+          self.class[grid, next_positions]
+        end.filter(&:valid?)
+      end
+
+      def to_s = states.map(&:to_s).join '-'
+    end
+
+    def min_instructions_from(states, steps = 0, history = Set[])
+      return -steps if states.empty?
+      if states.any?(&:done?)
+        # puts steps
+        return steps
+      end
+      history += states
+      new_states = states.flat_map(&:successors).to_set - history
+      # puts new_states.join(' ')
+      min_instructions_from(new_states, steps + 1, history)
+    end
+
+    def min_instructions(broadcast: false)
+      if broadcast
+        min_instructions_from([BroadcastState[grid, robot_positions]])
+      else
+        robot_positions.sum { min_instructions_from([State[grid, _1]]) }
+      end
     end
   end
 
@@ -41,8 +85,8 @@ class IcyExpanse
 
   attr :regions
 
-  def product_of_min_instructions
-    regions.map(&:min_instructions).reduce(:*)
+  def product_of_min_instructions(broadcast: false)
+    regions.map { _1.min_instructions(broadcast:) }.reduce(:*) 
   end
 end
 
@@ -50,6 +94,7 @@ if defined? DATA
   input = DATA.read
   obj = IcyExpanse.parse(input)
   puts obj.product_of_min_instructions
+  puts obj.product_of_min_instructions(broadcast: true)
 end
 
 __END__
