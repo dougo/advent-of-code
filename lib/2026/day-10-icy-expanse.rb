@@ -74,16 +74,20 @@ class IcyExpanse
     # Then prioritize states that minimize the total distance.
     # I.e. try to stay as close to the optimal routes as possible.
 
-    def min_instructions_from(states, moves = 0, history = Set[])
-      return -moves if states.empty?
-      if states.any?(&:done?)
-        # puts moves
-        return moves
+    def min_instructions_from(states)
+      moves = 0
+      history = Set[]
+      until states.empty?
+        if states.any?(&:done?)
+          # puts moves
+          return moves
+        end
+        history += states
+        states = states.flat_map(&:successors).to_set - history
+        # puts states.join(' ')
+        moves += 1
       end
-      history += states
-      new_states = states.flat_map(&:successors).to_set - history
-      # puts new_states.join(' ')
-      min_instructions_from(new_states, moves + 1, history)
+      -moves
     end
 
     def start_state = State.new(self, robot_positions, 0)
