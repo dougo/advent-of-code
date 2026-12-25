@@ -14,67 +14,85 @@ class IcyExpanse
 
     def initialize(grid)
       @grid = grid
+      @moves_to_shelter = {}
+      calculate_moves_to_shelter
     end
 
-    attr :grid
+    attr :grid, :moves_to_shelter
 
-    def robot_positions
-      grid.each_position.filter { grid[_1] == '@' }
+    def path?(pos)    = grid[pos] == '.'
+    def crystal?(pos) = grid[pos] == '#'
+    def robot?(pos)   = grid[pos] == '@'
+    def shelter?(pos) = grid[pos] == 'S'
+    def valid?(pos)   = path?(pos) || robot?(pos) || shelter?(pos)
+
+    def robot_positions = grid.each_position.filter { robot?(_1) }
+    def shelter_positions = grid.each_position.filter { shelter?(_1) }
+    def valid_neighbors(pos) = pos.neighbors.filter { valid?(_1) }
+
+    def calculate_moves_to_shelter
+      shelter_positions.each { recursively_calculate_moves_to_shelter(_1) }
     end
 
-    State = Data.define(:grid, :position) do
-      def done?
-        grid[position] == 'S'
+    def recursively_calculate_moves_to_shelter(pos, moves = 0)
+      return if moves_to_shelter[pos]
+      moves_to_shelter[pos] = moves
+      valid_neighbors(pos).each do |neighbor|
+        recursively_calculate_moves_to_shelter(neighbor, moves + 1)
       end
-
-      def valid?
-        grid[position].in? '.@S'
-      end
-
-      def successors
-        position.neighbors.map { self.class[grid, _1] }.filter(&:valid?)
-      end
-
-      def to_s = "#{(64 + position.row).chr}#{position.col}"
     end
 
-    BroadcastState = Data.define(:grid, :positions) do
-      def states = positions.map { State[grid, _1] }
+    def row_to_letter(position) = ('A'.ord + position.row).chr
+    def position_to_s(position) = row_to_letter + position.col.to_s
 
-      def done? = states.all?(&:done?)
-      def valid? = states.all?(&:valid?) # TODO: is this always true?
+    class State
+      def initialize(*args)
+        @region, @positions, @moves = *args
+      end
+
+      attr :region, :positions, :moves
+
+      def done? = positions.all? { region.shelter?(_1) }
 
       def successors
         DIRECTIONS_CLOCKWISE.map do |dir|
-          # TODO: use successors?
           next_positions = positions.map do |pos|
             next_pos = pos.move(dir)
-            State[grid, next_pos].valid? ? next_pos : pos
+            region.valid?(next_pos) ? next_pos : pos
           end
-          self.class[grid, next_positions]
-        end.filter(&:valid?)
+          self.class.new(region, next_positions, moves + 1)
+        end
       end
 
-      def to_s = states.map(&:to_s).join '-'
+      def to_s = positions.map { region.position_to_s(_1) }.join '-'
+
+      def eql?(state) = positions.eql?(state.positions)
+      def hash = positions.hash
     end
 
-    def min_instructions_from(states, steps = 0, history = Set[])
-      return -steps if states.empty?
+    # TODO: from each position, measure the shortest distance to the goal plus the moves made.
+    # Then prioritize states that minimize the total distance.
+    # I.e. try to stay as close to the optimal routes as possible.
+
+    def min_instructions_from(states, moves = 0, history = Set[])
+      return -moves if states.empty?
       if states.any?(&:done?)
-        # puts steps
-        return steps
+        # puts moves
+        return moves
       end
       history += states
       new_states = states.flat_map(&:successors).to_set - history
       # puts new_states.join(' ')
-      min_instructions_from(new_states, steps + 1, history)
+      min_instructions_from(new_states, moves + 1, history)
     end
+
+    def start_state = State.new(self, robot_positions, 0)
 
     def min_instructions(broadcast: false)
       if broadcast
-        min_instructions_from([BroadcastState[grid, robot_positions]])
+        min_instructions_from([start_state])
       else
-        robot_positions.sum { min_instructions_from([State[grid, _1]]) }
+        robot_positions.sum { moves_to_shelter[_1] }
       end
     end
   end
