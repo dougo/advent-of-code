@@ -42,8 +42,8 @@ class IcyExpanse
       end
     end
 
-    def row_to_letter(position) = ('A'.ord + position.row).chr
-    def position_to_s(position) = row_to_letter + position.col.to_s
+    def row_to_letter(pos) = ('A'.ord + pos.row).chr
+    def position_to_s(pos) = row_to_letter(pos) + pos.col.to_s
 
     class State
       def initialize(*args)
