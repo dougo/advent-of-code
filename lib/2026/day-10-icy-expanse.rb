@@ -64,25 +64,66 @@ class IcyExpanse
         end
       end
 
-      def to_s = positions.map { region.position_to_s(_1) }.join('-') + ":#{moves}"
+      def score = moves + positions.map { region.moves_to_shelter[_1] }.max
+
+      def to_s = positions.map { region.position_to_s(_1) }.join('-') + ":#{score}"
 
       def eql?(state) = positions.eql?(state.positions)
       def hash = positions.hash
     end
 
-    # TODO: from each position, measure the shortest distance to the goal plus the moves made.
-    # Then prioritize states that minimize the total distance.
-    # I.e. try to stay as close to the optimal routes as possible.
+    class StateQueue
+      def initialize(state)
+        @best_score = nil
+        @states = {}
+        push(state)
+      end
+
+      attr_reader :best_score
+
+      def states(score)
+        @states[score] ||= []
+      end
+
+      def scores = @states.keys.sort
+
+      def empty? = best_score.nil?
+      def first = states(best_score).first
+
+      def pop
+        state = states(best_score).shift
+
+        if states(best_score).empty?
+          @states.delete(best_score)
+          @best_score = scores.first
+        end
+
+        state
+      end
+
+      def push(state)
+        score = state.score
+        states(score).unshift(state)
+        if empty? || score < best_score
+          @best_score = score
+        end
+        self
+      end
+
+      def concat(successors) = successors.each { push(_1) }
+
+      def to_s = scores.map { _1.to_s + ': ' + states(_1).join(' ') }.join("\n")
+    end
 
     def min_instructions_broadcast
-      states = [start_state]
+      queue = StateQueue.new(start_state)
       history = Set[]
-      until states.empty?
-        state = states.shift
+      until queue.empty?
+        state = queue.pop
         next if state.in?(history)
         return state.moves if state.done?
         history.add(state)
-        states.concat(state.successors)
+        queue.concat(state.successors)
       end
       -1
     end
