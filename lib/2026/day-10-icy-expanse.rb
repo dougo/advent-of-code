@@ -46,8 +46,8 @@ class IcyExpanse
     def position_to_s(pos) = row_to_letter(pos) + pos.col.to_s
 
     class State
-      def initialize(*args)
-        @region, @positions, @moves = *args
+      def initialize(region, positions, moves)
+        @region, @positions, @moves = region, positions, moves
       end
 
       attr :region, :positions, :moves
@@ -64,7 +64,7 @@ class IcyExpanse
         end
       end
 
-      def to_s = positions.map { region.position_to_s(_1) }.join '-'
+      def to_s = positions.map { region.position_to_s(_1) }.join('-') + ":#{moves}"
 
       def eql?(state) = positions.eql?(state.positions)
       def hash = positions.hash
@@ -74,27 +74,24 @@ class IcyExpanse
     # Then prioritize states that minimize the total distance.
     # I.e. try to stay as close to the optimal routes as possible.
 
-    def min_instructions_from(states)
-      moves = 0
+    def min_instructions_broadcast
+      states = [start_state]
       history = Set[]
       until states.empty?
-        if states.any?(&:done?)
-          # puts moves
-          return moves
-        end
-        history += states
-        states = states.flat_map(&:successors).to_set - history
-        # puts states.join(' ')
-        moves += 1
+        state = states.shift
+        next if state.in?(history)
+        return state.moves if state.done?
+        history.add(state)
+        states.concat(state.successors)
       end
-      -moves
+      -1
     end
 
     def start_state = State.new(self, robot_positions, 0)
 
     def min_instructions(broadcast: false)
       if broadcast
-        min_instructions_from([start_state])
+        min_instructions_broadcast
       else
         robot_positions.sum { moves_to_shelter[_1] }
       end
