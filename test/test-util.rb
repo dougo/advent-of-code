@@ -26,6 +26,8 @@ class TestUtil < Minitest::Test
     assert_equal [Position[22, 45], Position[23, 46], Position[24, 45], Position[23, 44]], pos.neighbors
     assert_equal [Position[22, 44], Position[22, 45], Position[22, 46], Position[23, 46],
                   Position[24, 46], Position[24, 45], Position[24, 44], Position[23, 44]], pos.all_8_neighbors
+    assert_equal Position[20, 40], pos - Position[3, 5]
+    assert_equal Position[46, 90], pos * 2
     assert_equal '[23,45]', pos.to_s
     assert_equal '[[23,45]]', [pos].to_s
   end
@@ -37,6 +39,10 @@ class TestUtil < Minitest::Test
     assert_equal SOUTH, WEST.turn_left
     assert_equal NORTH, EAST.turn(-1)
     assert_equal SOUTH, EAST.turn(+1)
+    assert_equal SOUTH, -NORTH
+    assert_equal EAST, -WEST
+    assert_equal '-1,0', NORTH.to_s
+    assert_equal '0,1', EAST.to_s
   end
 
   def test_grid
@@ -84,5 +90,58 @@ END
     assert_equal grid, copy
     copy[Position[1,2]] = 'C'
     assert_equal 'ABQD', grid.rows[1]
+  end
+
+  def test_linear_equation
+    input = <<END.chomp.encode('US-ASCII')
+x + 3y - 2z = 5
+3x + 5y + 6z = 7
+2x + 4y + 3z = 8
+END
+
+    # TODO: parse
+
+    # example from https://en.wikipedia.org/wiki/System_of_linear_equations#Elimination_of_variables
+    eq1 = LinearEquation.new([LinearEquation::Term.new(1, :x),
+                              LinearEquation::Term.new(3, :y),
+                              LinearEquation::Term.new(-2, :z)], 5)
+    eq2 = LinearEquation.new([LinearEquation::Term.new(3, :x),
+                              LinearEquation::Term.new(5, :y),
+                              LinearEquation::Term.new(6, :z)], 7)
+    eq3 = LinearEquation.new([LinearEquation::Term.new(2, :x),
+                              LinearEquation::Term.new(4, :y),
+                              LinearEquation::Term.new(3, :z)], 8)
+    system = LinearEquation::System.new([eq1, eq2, eq3])
+
+    assert_equal input, system.to_s
+
+    expected_solution = { x: -15, y: 8, z: 2 }
+    system.solve!
+    assert_equal expected_solution, system.solution
+  end
+
+  def test_sparse_linear_equation
+    input = <<END.chomp.encode('US-ASCII')
+5x + 3y - z = 34
+3x + 6z = -3
+y + 3z = -7
+END
+
+    # TODO: parse
+
+    eq1 = LinearEquation.new([LinearEquation::Term.new(5, :x),
+                              LinearEquation::Term.new(3, :y),
+                              LinearEquation::Term.new(-1, :z)], 34)
+    eq2 = LinearEquation.new([LinearEquation::Term.new(3, :x),
+                              LinearEquation::Term.new(6, :z)], -3)
+    eq3 = LinearEquation.new([LinearEquation::Term.new(1, :y),
+                              LinearEquation::Term.new(3, :z)], -7)
+    system = LinearEquation::System.new([eq1, eq2, eq3])
+    
+    assert_equal input, system.to_s
+
+    expected_solution = { x: 5, y: 2, z: -3 }
+    system.solve!
+    assert_equal expected_solution, system.solution
   end
 end

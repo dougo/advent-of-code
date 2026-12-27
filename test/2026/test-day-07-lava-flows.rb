@@ -12,11 +12,19 @@ G is +0,-0 from H
 SHOVEL is between F and C
 F is at 9960,13817
 D is between E and B
+X is -1,-2 from Q
+Y is between Q and Z
+Y is -2,-3 from Z
+Y is at 3,5
 END
     @subject = LavaFlows.parse(@input)
   end
 
   def test_shovel_coordinates
-    assert_equal Position[10185,13797], @subject.shovel_coordinates
+    assert_equal [10185,13797], @subject.shovel_coordinates
+  end
+
+  def test_x_coordinates
+    assert_equal [0,0], @subject.x_coordinates
   end
 end

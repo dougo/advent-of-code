@@ -3,102 +3,52 @@ require_relative '../util'
 class LavaFlows
   def self.parse(text)
     lines = text.lines(chomp: true)
-    new(lines.map { LocationInstruction.parse(_1) })
+    new(lines.map { parse_location_instruction(_1) })
   end
 
-  class LocationInstruction
-    def self.parse(text)
-      name, description = text.split(' is ')
-      new(name, LocationDescription.parse(description))
+  def self.parse_location_instruction(text)
+    loc, desc = text.split(' is ')
+    terms = [LinearEquation::Term.new(1, loc)]
+    case desc
+    when /at (\d+),(\d+)/
+      constant = Position[$1.to_i, $2.to_i]
+    when /([+-]\d+),([+-]\d+) from (.*)/
+      constant = Position[$1.to_i, $2.to_i]
+      terms << LinearEquation::Term.new(-1, $3)
+    when /between (.*) and (.*)/
+      constant = Position[0,0]
+      terms << LinearEquation::Term.new(-1/2r, $1)
+      terms << LinearEquation::Term.new(-1/2r, $2)
     end
-
-    def initialize(name, desc)
-      @name, @desc = name, desc
-    end
-
-    attr :name, :desc
+    LinearEquation.new(terms, constant)
   end
 
-  class LocationDescription
-    def self.parse(text)
-      case text
-      when /at (\d+),(\d+)/
-        Absolute.new(Position[$1.to_i, $2.to_i])
-      when /([+-]\d+),([+-]\d+) from (.*)/
-        Relative.new(Direction[$1.to_i, $2.to_i], $3)
-      when /between (.*) and (.*)/
-        Between.new($1, $2)
-      end
-    end
-
-    class Absolute < LocationDescription
-      def initialize(position)
-        @position = position
-      end
-
-      attr :position
-
-      def follow(lava_flows)
-        position
-      end
-    end
-
-    class Relative < LocationDescription
-      def initialize(direction, name)
-        @direction, @name = direction, name
-      end
-
-      attr :direction, :name
-
-      def follow(lava_flows)
-        lava_flows.coordinates(name).move(direction)
-      end
-    end
-
-    class Between < LocationDescription
-      def initialize(name1, name2)
-        @name1, @name2 = name1, name2
-      end
-
-      attr :name1, :name2
-
-      def follow(lava_flows)
-        loc1 = lava_flows.coordinates(name1)
-        loc2 = lava_flows.coordinates(name2)
-        Position[(loc1.row + loc2.row)/2,
-                 (loc1.col + loc2.col)/2]
-      end
-    end
+  def initialize(linear_equations)
+    @leq_system = LinearEquation::System.new(linear_equations)
+    leq_system.solve!
   end
 
-  def initialize(location_instructions)
-    @location_instructions = location_instructions.index_by(&:name)
+  attr :leq_system
+
+  def coordinates_of(loc)
+    pos = leq_system.solution[loc]
+    [pos.row.to_i, pos.col.to_i]
   end
 
-  def location_instruction(name)
-    @location_instructions[name]
-  end
+  def shovel_coordinates = coordinates_of('SHOVEL')
+  def x_coordinates = coordinates_of('X')
 
-  attr :location_instructions
+  def puts_coords(x, y) = puts "#{x},#{y}"
 
-  def follow_instruction(loc_instr)
-    loc_instr.desc.follow(self)
-  end
-
-  def coordinates(loc_name)
-    follow_instruction(location_instruction(loc_name))
-  end
-
-  def shovel_coordinates
-    coordinates('SHOVEL')
-  end
+  def part1 = puts_coords(*shovel_coordinates)
+  def part2 = puts_coords(*x_coordinates)
 end
 
 if defined? DATA
   input = DATA.read
   obj = LavaFlows.parse(input)
-  pos = obj.shovel_coordinates
-  puts "#{pos.row},#{pos.col}"
+  obj.part1
+  obj.part2
 end
 
 __END__
